@@ -1,1 +1,1 @@
-# Sleizure Project
+# Seizure and Sharp-Wave Ripple Project
