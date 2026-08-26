@@ -1,0 +1,79 @@
+import numpy as np
+import matplotlib.pyplot as plt
+#===================================================================================
+#Define Variables
+#===================================================================================
+animal_ids = ['E023', 'E075', 'E078']
+seizure_plot_start = 15
+seizure_plot_end = 15
+ripple_plot_start = 30
+ripple_plot_end = 30
+movement_bin_width = 0.1
+fs = 1000
+#===================================================================================
+#Seizure Movement relationship
+#===================================================================================
+speed_seiz = []
+for animal in animal_ids:
+    seizure_file = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/seizures.npy', allow_pickle = True).item()
+    mask1 = np.isin(seizure_file['class'], [1])
+    class1_seizures = list(zip(seizure_file['start_sec'][mask1], seizure_file['end_sec'][mask1]))
+    movement = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/movement.npy', allow_pickle = True)
+    for (start,end) in class1_seizures:
+        plt
+        plt_start_bins = int((start - seizure_plot_start) / movement_bin_width)
+        plt_end_bins = int((start + seizure_plot_end) / movement_bin_width)
+        if plt_start_bins < 0 or plt_end_bins > len(movement):
+            continue
+        speed_seiz.append(movement[plt_start_bins:plt_end_bins])
+speed_seiz = np.array(speed_seiz)
+mean_speed = np.mean(speed_seiz, axis = 0)
+std_speed = np.std(speed_seiz, axis = 0)
+sem_speed = std_speed / np.sqrt(len(speed_seiz))
+n_bins = mean_speed.shape[0]
+time_axis =  np.arange(-seizure_plot_start, seizure_plot_end, movement_bin_width)[:n_bins]
+fig, ax = plt.subplots()
+ax.plot(time_axis, mean_speed, color = 'black', label = 'Average speed')
+ax.fill_between(time_axis, mean_speed - sem_speed, mean_speed + sem_speed, color = 'grey', alpha = 0.3, label = '±SEM')
+ax.set_ylabel('Speed (cm/s)')
+ax.set_xlabel('Time relative to seizure onset (s)')
+ax.set_title('Peri-ictal speed')
+ax.legend()
+plt.show()
+
+fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_seizure_movement.svg',transparent=True)
+
+#===================================================================================
+#Ripple Movement relationship
+#===================================================================================
+speed_rip = []
+for animal in animal_ids:
+    ripples = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/ripples.npy', allow_pickle = True)
+    movement = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/movement.npy', allow_pickle = True)
+    for (start, end, channels) in ripples:
+        start_secs = start / fs
+        plt_start_bins = int((start_secs - ripple_plot_start) / movement_bin_width)
+        plt_end_bins = int((start_secs + ripple_plot_start) / movement_bin_width)
+        if plt_start_bins < 0 or plt_end_bins > len(movement):
+            continue
+        speed_rip.append(movement[plt_start_bins:plt_end_bins])
+speed_rip = np.array(speed_rip)
+mean_rip_speed = np.mean(speed_rip, axis = 0)
+std_rip_speed = np.std(speed_rip, axis = 0)
+sem_rip_speed = std_rip_speed / np.sqrt(len(speed_rip))
+n_bins_rip = mean_rip_speed.shape[0]
+time_axis_rip = np.arange(-ripple_plot_start, ripple_plot_start, movement_bin_width)[:n_bins_rip]
+fig2, ax2 = plt.subplots()
+ax2.plot(time_axis_rip, mean_rip_speed, color = 'darkgreen', label = 'Average speed')
+ax2.fill_between(time_axis_rip, mean_rip_speed - sem_rip_speed, mean_rip_speed + sem_rip_speed, color = 'green', alpha = 0.3, label = '±SEM')
+ax2.set_ylabel('Speed (cm/s)')
+ax2.set_xlabel('Time (s) relative to ripple onset')
+ax2.set_title('Peri-ripple speed')
+ax2.legend()
+plt.show()
+
+fig2.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_ripple_movement.svg',transparent=True)
+
+
+
+

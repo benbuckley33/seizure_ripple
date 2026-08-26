@@ -8,3 +8,9 @@ def filter_parallelization(channel_data, sos, apply_notch, notch_freqs):
             channel_data = signal.sosfiltfilt(notch_sos, channel_data, axis = 0)
     lfp_padded = signal.sosfiltfilt(sos, channel_data, axis = 0)
     return lfp_padded
+
+
+
+
+
+

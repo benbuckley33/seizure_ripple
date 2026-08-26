@@ -1,6 +1,7 @@
 import numpy as np
 import os
 from functions.seizure_detection import detect_seizures
+from functions.detect_ripples import detect_ripples
 import matplotlib.pyplot as plt
 import probeinterface as probe
 from probeinterface import read_spikeglx
@@ -11,7 +12,7 @@ def plot_rhythms(filename, meta):
     total_values = file_size // 4
     rows = total_values // 385
     data = np.memmap(filename, dtype= 'float32', mode = 'r', shape = (rows, 384))
-    data = data[:100000,:]
+    data = data[:1000000,:]
     seizures = detect_seizures(data)
 
     plotted_seizures = []
@@ -36,8 +37,6 @@ def plot_rhythms(filename, meta):
         channels_maxdur = max(channels_to_plot, key = lambda x: x['duration'])
         channel_vector = [seizure['channel'] for seizure in channels_to_plot]
         print(f'Channel list: {channel_vector}, channel size: {len(channel_vector)}')
-
-
 
        
         fig, (ax1, ax2) = plt.subplots(1,2)

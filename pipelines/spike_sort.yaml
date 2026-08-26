@@ -1,0 +1,11 @@
+#INSTRUCTIONS ON HOW TO RUN SPIKE SORTING VIA THE TERMINAL
+
+#First run:     cd /home/ben/Documents/sleizure/functions
+#next:          conda activate spikeinterface
+
+#FOR SPIKE PREPROCESSING: python spike_processing.py experiment animal_id run_name
+#FOR SPIKE SORTING: python get_spikes.py animal animal_id run_name
+
+# so an example would be python spike_processing.py '(E)HPC_Acute' E023 E023_real && python get_spikes.py '(E)HPC_Acute' E023 E023_real 
+
+
