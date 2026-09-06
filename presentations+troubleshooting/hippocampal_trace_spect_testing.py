@@ -13,7 +13,7 @@ npx_lfp = '/media/ben3X/(E)HPC_Acute/Processed/E075/E075_lfp.npy'            # N
 raw_cort = '/media/ben3X/(E)HPC_Acute/Raw/E075/E075_real_g0/E075_real_g0_t0.obx0.obx.bin' # cortical EEG binary
 seizure_times = '/media/ben3X/(E)HPC_Acute/Processed/E075/seizures.npy'
 hip_ch = 100          # hippocampal channel index into the 384-channel probe
-seiz_idx = 2          # which class-1 seizure to plot
+seiz_idx = 8        # which class-1 seizure to plot
 pad_sec = 10          # seconds of context before/after the seizure
 freq_max = 40         # top of frequency axis on spectrograms (Hz)
 nperseg = 512        # STFT window length (samples), fs = 1000 -> 0.512 s

@@ -1,0 +1,53 @@
+nohup: ignoring input
+INFO:root:Starting logging
+2026-09-03 09:30:24 AM INFO     2026-09-03 09:30:24 AM - INFO -  fancylog.py:657
+                                MainProcess fancylog.py:657 -                   
+                                Starting logging                                
+INFO:root:Not logging multiple processes
+                       INFO     2026-09-03 09:30:24 AM - INFO -  fancylog.py:658
+                                MainProcess fancylog.py:658 -                   
+                                Not logging multiple processes                  
+INFO:root:Starting registration
+                       INFO     2026-09-03 09:30:24 AM - INFO -       cli.py:288
+                                MainProcess cli.py:288 - Starting               
+                                registration                                    
+DEBUG:asyncio:Using selector: EpollSelector
+DEBUG:asyncio:Using selector: EpollSelector
+DEBUG:root:Determining the maximum number of CPU cores to use
+DEBUG:root:Number of CPU cores available is: 54
+DEBUG:root:Setting number of processes to: 54
+INFO:root:Loading raw image data
+2026-09-03 09:30:25 AM INFO     2026-09-03 09:30:25 AM - INFO -       main.py:48
+                                MainProcess main.py:48 - Loading raw            
+                                image data                                      
+DEBUG:root:Data type is: tif stack
+DEBUG:root:Loading: /media/shareShark/Ben_Imaging/Ben lightsheet/tiff/2/stitched_2_C0_Z000.tif
+Traceback (most recent call last):
+  File "/home/ben/miniconda3/bin/brainreg", line 7, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/ben/miniconda3/lib/python3.13/site-packages/brainreg/core/cli.py", line 290, in main
+    register(
+    ~~~~~~~~^
+        args.atlas,
+        ^^^^^^^^^^^
+    ...<12 lines>...
+        brain_geometry=args.brain_geometry,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ben/miniconda3/lib/python3.13/site-packages/brainreg/core/main.py", line 50, in main
+    target_brain = load_any(
+        target_brain_path,
+    ...<5 lines>...
+        n_free_cpus=n_free_cpus,
+    )
+  File "/home/ben/miniconda3/lib/python3.13/site-packages/brainglobe_utils/IO/image/load.py", line 131, in load_any
+    img = load_img_stack(
+        src_path,
+    ...<3 lines>...
+        anti_aliasing=anti_aliasing,
+    )
+  File "/home/ben/miniconda3/lib/python3.13/site-packages/brainglobe_utils/IO/image/load.py", line 197, in load_img_stack
+    raise ImageIOLoadException(error_type="2D tiff")
+brainglobe_utils.IO.image.utils.ImageIOLoadException: Single 2D .tiff file input is not supported.
