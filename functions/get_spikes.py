@@ -76,14 +76,15 @@ sorting_analyzer = si.create_sorting_analyzer(
     folder=analyzer_path,
     overwrite=True
 )
+
 sorting_analyzer.compute(['random_spikes', 'waveforms', 'templates', 'spike_amplitudes'], n_jobs=10)
 sorting_analyzer.compute(['principal_components'], n_jobs=10)
 sorting_analyzer.compute(['noise_levels', 'spike_locations'], n_jobs=10)
 sorting_analyzer.compute(['quality_metrics'], n_jobs=N_JOBS_METRICS)
+
 # ========================================================================
 # Drift metrics
 # ========================================================================
-sorting_analyzer = si.load_sorting_analyzer(analyzer_path)
 print(sorting_analyzer.get_extension('spike_locations'))
 quality_metrics = sorting_analyzer.get_extension('quality_metrics').get_data()
 drift_ptps, drift_stds, drift_mads = sqm.compute_drift_metrics(

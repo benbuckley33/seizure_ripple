@@ -4,20 +4,20 @@ from scipy.signal import sosfiltfilt, butter, iirnotch, resample
 from scipy.stats import zscore
 import sys
 sys.path.append(os.path.expanduser("~/Documents"))
-from sleizure.functions.plotting_ripples import plot_ripples
+from ripseiz.functions.plotting_ripples import plot_ripples
 
 def get_ripples(data, 
                       hip_ch,
                       base_save_path,
                       animal,
                       n_channels,
-                      rip_std = 5,
+                      rip_stds = (5,4,3,2),
                       min_rip_dur = 15,
                       max_rip_dur = 200,
                       merge_time = 15,
                       min_channels = 10,
                       fs = 1000,
-                      plot = True
+                      plot = False
                       ):
 
     print('=' * 100)
@@ -60,93 +60,94 @@ def get_ripples(data,
 #=====================================================================================================
 #Identify candidate events in each channel
 #=====================================================================================================
-    ch_ripples  = []
-    active_ch = []
-    ripples = []
-    for pos, val in enumerate(hip_channels):
-            rip_bool = rip_env[:,pos] > rip_std
-            rip_int = rip_bool.astype(int)
-            rip_int = np.concatenate([[0], rip_int, [0]])
-            rip_diff = np.diff(rip_int)
-            rip_start = np.where(rip_diff == 1)[0]
-            rip_end = np.where(rip_diff == -1)[0]
-            rip_cand = []
-            rip_samples = fs * (min_rip_dur / 1000)
-            for i in range(len(rip_start)):
-                if (rip_end[i] - rip_start[i]) < rip_samples:
+   
+    for rip_std in rip_stds:
+        ch_ripples  = []
+        active_ch = []
+        ripples = []
+        for pos, val in enumerate(hip_channels):
+                rip_bool = rip_env[:,pos] > rip_std
+                rip_int = rip_bool.astype(int)
+                rip_int = np.concatenate([[0], rip_int, [0]])
+                rip_diff = np.diff(rip_int)
+                rip_start = np.where(rip_diff == 1)[0]
+                rip_end = np.where(rip_diff == -1)[0]
+                rip_cand = []
+                rip_samples = fs * (min_rip_dur / 1000)
+                for i in range(len(rip_start)):
+                    if (rip_end[i] - rip_start[i]) < rip_samples:
+                        continue
+                    rip_cand.append([rip_start[i], rip_end[i]])
+                print(f'Channel {val} has {len(rip_cand)} ripples')
+    #=====================================================================================================
+    #Merge events less than 15 ms apart
+    #=====================================================================================================
+                if len(rip_cand) == 0:
                     continue
-                rip_cand.append([rip_start[i], rip_end[i]])
-            print(f'Channel {val} has {len(rip_cand)} ripples')
-#=====================================================================================================
-#Merge events less than 15 ms apart
-#=====================================================================================================
-            if len(rip_cand) == 0:
-                continue
-            merged_events = []
-            used_events = []
-            merged_events.append(rip_cand[0])
-            for i in range(len(rip_cand) - 1):
-                if (rip_cand[i+1][0] - rip_cand[i][1]) < merge_samples:
-                    merged_events[-1][1] = rip_cand[i+1][1]
-                    used_events.append(rip_cand[i+1])
-                elif not rip_cand[i] in used_events:
-                    merged_events.append(rip_cand[i])
-                    used_events.append(rip_cand[i])
-            if not rip_cand[-1] in used_events:
-                merged_events.append(rip_cand[-1])
-            ch_ripples.append(merged_events)
-            active_ch.append(val)
-#=====================================================================================================
-#Multi-channel validation
-#=====================================================================================================
-    sorted_rips = []
-    for i, val in enumerate(ch_ripples):
-        for ev in val:
-            sorted_rips.append([ev[0], ev[1], i])
-    sorted_rips.sort(key=lambda hipp: hipp[0])
-    used = []
-    multi_channel_rej = 0
+                merged_events = []
+                used_events = []
+                merged_events.append(rip_cand[0])
+                for i in range(len(rip_cand) - 1):
+                    if (rip_cand[i+1][0] - rip_cand[i][1]) < merge_samples:
+                        merged_events[-1][1] = rip_cand[i+1][1]
+                        used_events.append(rip_cand[i+1])
+                    elif not rip_cand[i] in used_events:
+                        merged_events.append(rip_cand[i])
+                        used_events.append(rip_cand[i])
+                if not rip_cand[-1] in used_events:
+                    merged_events.append(rip_cand[-1])
+                ch_ripples.append(merged_events)
+                active_ch.append(val)
+    #=====================================================================================================
+    #Multi-channel validation
+    #=====================================================================================================
+        sorted_rips = []
+        for i, val in enumerate(ch_ripples):
+            for ev in val:
+                sorted_rips.append([ev[0], ev[1], i])
+        sorted_rips.sort(key=lambda hipp: hipp[0])
+        used = []
+        multi_channel_rej = 0
 
-    for i in range(len(sorted_rips)):
-        if i in used:
-            continue
-        channels = []
-        overlapping_events = []
-        for ev in range(len(sorted_rips)):
-            if (sorted_rips[i][1] > sorted_rips[ev][0]
-                    and sorted_rips[i][0] < sorted_rips[ev][1]
-                    and not ev == i):
-                channels.append(sorted_rips[ev][2])
-                overlapping_events.append(ev)
-        if len(channels) + 1 >= min_channels:
-            ripples.append([int(sorted_rips[i][0]),
-                                    int(sorted_rips[i][1]),
-                                    [int(c) for c in channels]])
-            used.append(i)
-            used.extend(overlapping_events)
-        else:
-            multi_channel_rej += 1
-#=====================================================================================================
-#Discard events more than 200 ms long and save
-#=====================================================================================================
-    max_dur_samples = fs * (max_rip_dur / 1000)
-    rejected_long = [ev for ev in ripples if (ev[1] - ev[0]) > max_dur_samples]
-    ripples = [ev for ev in ripples if (ev[1] - ev[0]) <= max_dur_samples]
-    
-    
-    ripples = np.array(ripples, dtype = object)
-    proc_save_dir = f'{base_save_path}/Processed/{animal}'
-    os.makedirs(proc_save_dir, exist_ok = True)
-    proc_save_path = f'{proc_save_dir}/ripples.npy'
-    np.save(proc_save_path, ripples, allow_pickle = True)
+        for i in range(len(sorted_rips)):
+            if i in used:
+                continue
+            channels = []
+            overlapping_events = []
+            for ev in range(len(sorted_rips)):
+                if (sorted_rips[i][1] > sorted_rips[ev][0]
+                        and sorted_rips[i][0] < sorted_rips[ev][1]
+                        and not ev == i):
+                    channels.append(sorted_rips[ev][2])
+                    overlapping_events.append(ev)
+            if len(channels) + 1 >= min_channels:
+                ripples.append([int(sorted_rips[i][0]),
+                                        int(sorted_rips[i][1]),
+                                        [int(c) for c in channels]])
+                used.append(i)
+                used.extend(overlapping_events)
+            else:
+                multi_channel_rej += 1
+    #=====================================================================================================
+    #Discard events more than 200 ms long and save
+    #=====================================================================================================
+        max_dur_samples = fs * (max_rip_dur / 1000)
+        rejected_long = [ev for ev in ripples if (ev[1] - ev[0]) > max_dur_samples]
+        ripples = [ev for ev in ripples if (ev[1] - ev[0]) <= max_dur_samples]
+        
+        
+        ripples = np.array(ripples, dtype = object)
+        proc_save_dir = f'{base_save_path}/Processed/{animal}/sens_analysis'
+        os.makedirs(proc_save_dir, exist_ok = True)
+        proc_save_path = f'{proc_save_dir}/ripples{rip_std}.npy'
+        np.save(proc_save_path, ripples, allow_pickle = True)
 #=====================================================================================================
 #Print statements and plot
 #=====================================================================================================
-
-    print(f'Not detected on enough channels: {multi_channel_rej}')
-    print(f'Rejected for being too long: {len(rejected_long)}')
-    print(f'{len(ripples)} ripples detected')
-    print(f'Ripple times saved to: {proc_save_path}')
+        print(f'Not detected on enough channels: {multi_channel_rej}')
+        print(f'Rejected for being too long: {len(rejected_long)}')
+        print(f'{len(ripples)} ripples detected')
+        print(f'Ripple times saved to: {proc_save_path}')
 
 
     fig_save_path = f'{base_save_path}/Figures/{animal}'

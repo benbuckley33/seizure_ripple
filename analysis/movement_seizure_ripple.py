@@ -14,9 +14,11 @@ fs = 1000
 #Seizure Movement relationship
 #===================================================================================
 speed_seiz = []
+single_speed_seiz = []
+
 for animal in animal_ids:
     seizure_file = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/seizures.npy', allow_pickle = True).item()
-    mask1 = np.isin(seizure_file['class'], [1])
+    mask1 = np.isin(seizure_file['class'], [1,2])
     class1_seizures = list(zip(seizure_file['start_sec'][mask1], seizure_file['end_sec'][mask1]))
     movement = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/movement.npy', allow_pickle = True)
     for (start,end) in class1_seizures:
@@ -26,6 +28,7 @@ for animal in animal_ids:
         if plt_start_bins < 0 or plt_end_bins > len(movement):
             continue
         speed_seiz.append(movement[plt_start_bins:plt_end_bins])
+        single_speed_seiz.append(movement[plt_start_bins])
 speed_seiz = np.array(speed_seiz)
 mean_speed = np.mean(speed_seiz, axis = 0)
 std_speed = np.std(speed_seiz, axis = 0)
@@ -40,13 +43,13 @@ ax.set_xlabel('Time relative to seizure onset (s)')
 ax.set_title('Peri-ictal speed')
 ax.legend()
 plt.show()
-
 fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_seizure_movement.svg',transparent=True)
 
 #===================================================================================
 #Ripple Movement relationship
 #===================================================================================
 speed_rip = []
+single_speed_rip = []
 for animal in animal_ids:
     ripples = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/ripples.npy', allow_pickle = True)
     movement = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/movement.npy', allow_pickle = True)
@@ -57,6 +60,7 @@ for animal in animal_ids:
         if plt_start_bins < 0 or plt_end_bins > len(movement):
             continue
         speed_rip.append(movement[plt_start_bins:plt_end_bins])
+        single_speed_rip.append(movement[plt_start_bins])
 speed_rip = np.array(speed_rip)
 mean_rip_speed = np.mean(speed_rip, axis = 0)
 std_rip_speed = np.std(speed_rip, axis = 0)
@@ -71,9 +75,35 @@ ax2.set_xlabel('Time (s) relative to ripple onset')
 ax2.set_title('Peri-ripple speed')
 ax2.legend()
 plt.show()
-
 fig2.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_ripple_movement.svg',transparent=True)
 
 
+#===================================================================================
+#Seizure/Ripple additional graphs
+#===================================================================================
+movement_bin_width = 0.1
+speed_seiz_vals = np.array(single_speed_seiz)
+bin_edges = np.arange(0, speed_seiz_vals.max() + movement_bin_width, movement_bin_width)
+counts, edges = np.histogram(speed_seiz_vals, bins=bin_edges)
+bin_centers = (edges[:-1] + edges[1:]) / 2
 
+fig3, ax3 = plt.subplots()
+ax3.hist(speed_seiz_vals, bins=np.arange(0, speed_seiz_vals.max() + 1, .5), color='black')
+ax3.set_xlabel('Speed (cm/s)')
+ax3.set_ylabel('Number of events')
+ax3.set_title('Seizure events by speed')
+plt.show()
+fig3.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_seizure_movement_histogram.svg',transparent=True)
 
+speed_rip_vals = np.array(single_speed_rip)
+bin_edges_rip = np.arange(0, speed_rip_vals.max() + movement_bin_width, movement_bin_width)
+counts_rip, edges_rip = np.histogram(speed_rip_vals, bins=bin_edges_rip)
+bin_centers_rip = (edges_rip[:-1] + edges_rip[1:]) / 2
+
+fig4, ax4 = plt.subplots()
+ax4.hist(speed_rip_vals, bins=np.arange(0, speed_rip_vals.max() + 1, .5), color='black')
+ax4.set_xlabel('Speed (cm/s)')
+ax4.set_ylabel('Number of events')
+ax4.set_title('Ripple events by speed')
+plt.show()
+fig4.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_ripple_movement_histogram.svg',transparent=True)

@@ -1,8 +1,9 @@
 import numpy as np
 import pandas as pd
+import os
 
-base_path = '/media/ben3X/(E)HPC_Acute/Processed/E023/spike_sorting/phy'
-save_path = '/media/ben3X/(E)HPC_Acute/Processed/E023/spike_sorting/final_spikes'
+base_path = '/media/ben3X/(E)HPC_Acute/Processed/E078/spike_sorting/phy'
+save_path = '/media/ben3X/(E)HPC_Acute/Processed/E078/spike_sorting/final_spikes'
 
 spike_times = np.load(f'{base_path}/spike_times.npy')
 spike_times = spike_times.flatten()
@@ -35,6 +36,7 @@ for i in good_units:
     bool_mask = i == cluster_info['cluster_id']
     unit_depths[i] = depth[bool_mask].values[0]
 
+os.makedirs(save_path, exist_ok = True)
 np.save(f'{save_path}/spikes.npy', spikes, allow_pickle = True)
 np.save(f'{save_path}/unit_depths.npy', unit_depths, allow_pickle = True)
 

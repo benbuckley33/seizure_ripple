@@ -1,6 +1,6 @@
 import sys
 sys.path.append('/home/ben/Documents')
-from sleizure.functions.get_ripples import get_ripples
+from ripseiz.functions.get_ripples import get_ripples
 import numpy as np
 
 

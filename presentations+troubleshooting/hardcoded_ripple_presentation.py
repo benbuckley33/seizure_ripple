@@ -24,14 +24,11 @@ from pathlib import Path
 from scipy.signal import butter, filtfilt
 
 # ── Hard-coded parameters ──────────────────────────────────────────────────────
-BIN_FILE = Path(
-    "/media/ben3X/(A)Apollo_Implant/processed/catgt/"
-    "catgt_real_11-1_recording7_g0/"
-    "real_11-1_recording7_g0_tcat.imec1.ap.bin"
+BIN_FILE = Path('/media/ben3X/(A)Apollo_Implant/Processed/A001/spike_sorting/catgt_output/catgt_real_11-1_recording7_g0/real_11-1_recording7_g0_tcat.imec0.ap.bin'
 )
 CHANNEL  = 302        # 0-based channel index
-T_START  = 19.0       # seconds
-T_END    = 20.5       # seconds
+T_START  = 29.5       # seconds
+T_END    = 30.5       # seconds
 BP_LOW   = 100        # Hz
 BP_HIGH  = 250        # Hz
 OUTPUT   = Path("neuropixels_trace.png")
