@@ -92,6 +92,7 @@ ax3.hist(speed_seiz_vals, bins=np.arange(0, speed_seiz_vals.max() + 1, .5), colo
 ax3.set_xlabel('Speed (cm/s)')
 ax3.set_ylabel('Number of events')
 ax3.set_title('Seizure events by speed')
+ax3.set_xlim(0,8)
 plt.show()
 fig3.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_seizure_movement_histogram.svg',transparent=True)
 
@@ -105,5 +106,6 @@ ax4.hist(speed_rip_vals, bins=np.arange(0, speed_rip_vals.max() + 1, .5), color=
 ax4.set_xlabel('Speed (cm/s)')
 ax4.set_ylabel('Number of events')
 ax4.set_title('Ripple events by speed')
+ax4.set_xlim(0,8)
 plt.show()
 fig4.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/{animal_ids}_ripple_movement_histogram.svg',transparent=True)

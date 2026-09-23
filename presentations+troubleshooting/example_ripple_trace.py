@@ -97,6 +97,7 @@ for ax in axes:
     ax.spines[['top', 'right']].set_visible(False)
 
 fig.tight_layout()
+plt.show()
 out_dir = f'{base_save_path}/Figures/{animal}'
 os.makedirs(out_dir, exist_ok=True)
 out_path = f'{out_dir}/example_ripple_{rip_std}SD.svg'

@@ -40,7 +40,8 @@ eeg = load_eeg(path, n_channels, eeg_channel)
 #=============================================================================================
 center_manual = 6477.25
 half_duration_manual = 0.5
-manual_time = (center_manual - half_duration_manual, center_manual + half_duration_manual)
+manual_time = None
+#(center_manual - half_duration_manual, center_manual + half_duration_manual)
 if manual_time is not None:
     seizures_to_plot = [manual_time]
 else:
@@ -205,7 +206,7 @@ for start, end in seizures_to_plot:
     ax_eeg.plot(eeg_time, seizure, color = 'k', linewidth = 0.8)
     ax_eeg.set_xlim(eeg_time[0], eeg_time[-1])
     plt.show()
-    fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/E023/example_ripple.svg')
+    fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/E023/example_seizure.svg')
     # seizure_count += 1
 
 
