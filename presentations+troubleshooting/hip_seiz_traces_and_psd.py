@@ -7,9 +7,9 @@ import matplotlib.gridspec as gridspec
 # ============================================================================
 # EDIT THESE PATHS / PARAMETERS
 # ============================================================================
-npx_lfp = '/media/ben3X/(E)HPC_Acute/Processed/E075/E075_lfp.npy'
-seizure_times = '/media/ben3X/(E)HPC_Acute/Processed/E075/seizures.npy'
-hip_ch = 100
+npx_lfp = '/media/ben3X/(E)HPC_Acute/Processed/E023/E023_lfp.npy'
+seizure_times = '/media/ben3X/(E)HPC_Acute/Processed/E023/seizures.npy'
+hip_ch = 300
 pad_sec = 2         # seconds of context before/after each seizure for the trace grid
 fs = 1000
 
@@ -20,8 +20,8 @@ psd_fmin = 0.5        # bottom of PSD x-axis (Hz)
 psd_fmax = 20         # top of PSD x-axis (Hz) -- set 10 or 20 as you like
 psd_window_sec = None # None = use each seizure's own duration; or set a fixed window (s) around onset
 
-save_path_traces = '/media/ben3X/(E)HPC_Acute/Figures/E075_seizure_trace_grid.svg'
-save_path_psd = '/media/ben3X/(E)HPC_Acute/Figures/E075_seizure_avg_psd.svg'
+save_path_traces = '/media/ben3X/(E)HPC_Acute/Figures/E078_seizure_trace_grid.svg'
+save_path_psd = '/media/ben3X/(E)HPC_Acute/Figures/E078_seizure_avg_psd.svg'
 
 # ============================================================================
 # LOAD HIPPOCAMPAL LFP
@@ -144,7 +144,7 @@ plt.show()
 # ============================================================================
 # PANEL 3: NON-ICTAL, NON-MOVEMENT CONTROL PSD
 # ============================================================================
-animal = 'E075'
+animal = 'E023'
 movement_path = f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/movement.npy'
 movement_bin_width = 0.1   # seconds per bin
 speed_thresh = 1.0         # cm/s -- below this counts as "not moving"
