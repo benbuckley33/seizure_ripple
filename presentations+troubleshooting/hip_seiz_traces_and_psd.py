@@ -222,3 +222,126 @@ save_path_psd_ctrl = '/media/ben3X/(E)HPC_Acute/Figures/E075_seizure_vs_control_
 fig3.savefig(save_path_psd_ctrl, dpi=300, bbox_inches='tight', transparent=True)
 print(f"Saved seizure-vs-control PSD to {save_path_psd_ctrl}")
 plt.show()
+
+# ============================================================================
+# PANEL 4: 3 SELECTED SEIZURES, CORTICAL + HIPPOCAMPAL TRACES
+# ============================================================================
+# NOTE: hip_ch above (300) was only used to pull the single hpc_lfp trace for
+# panels 1-3. Here we explicitly pull BOTH channels from the raw memmap so the
+# labeling can't get confused.
+cortical_ch = 300
+hippocampal_ch = 130
+
+seizure_indices = [5, 6, 7]  # <-- pick your three favorite seizure indices from Panel 1's grid
+
+ctx_lfp_full = np.array(lfp[:, cortical_ch]) * bits_to_volts * 1e6
+hpc_lfp_full = np.array(lfp[:, hippocampal_ch]) * bits_to_volts * 1e6
+
+save_path_selected_traces = '/media/ben3X/(E)HPC_Acute/Figures/E078_selected_seizures_ctx_hpc.svg'
+
+fig4 = plt.figure(figsize=(10, 3 * len(seizure_indices)))
+gs4 = gridspec.GridSpec(len(seizure_indices), 2, hspace=0.5, wspace=0.25)
+
+for row, idx in enumerate(seizure_indices):
+    start_sec, end_sec = seizures[idx]
+    win_start = max(0, start_sec - pad_sec)
+    win_end = end_sec + pad_sec
+    i0 = int(round(win_start * fs))
+    i1 = min(int(round(win_end * fs)), len(hpc_lfp_full))
+
+    t = np.arange(i1 - i0) / fs + win_start - start_sec
+
+    for col, (chan_lfp, label, color) in enumerate([
+        (ctx_lfp_full, f'Cortical (ch {cortical_ch})', 'tab:blue'),
+        (hpc_lfp_full, f'Hippocampal (ch {hippocampal_ch})', 'tab:green'),
+    ]):
+        seg = clean_trace(chan_lfp[i0:i1], fs)
+        seg = lowpass(seg, cutoff=50, fs=fs) 
+        ax = fig4.add_subplot(gs4[row, col])
+        ax.plot(t, seg, color=color, linewidth=0.6)
+        ax.axvspan(0, end_sec - start_sec, color='red', alpha=0.08)
+        ax.set_title(f'Seizure #{idx} \u2014 {label} ({start_sec:.1f}\u2013{end_sec:.1f} s)',
+                     fontsize=9, loc='left')
+        ax.set_xlabel('Time rel. onset (s)', fontsize=8)
+        ax.set_ylabel('LFP (\u00b5V)', fontsize=8)
+        ax.tick_params(labelsize=7)
+
+fig4.suptitle('Selected seizures \u2014 cortical vs. hippocampal traces', y=1.0)
+fig4.savefig(save_path_selected_traces, dpi=300, bbox_inches='tight', transparent=True)
+print(f"Saved selected-seizure trace figure to {save_path_selected_traces}")
+plt.show()
+
+# ============================================================================
+# PANEL 5 & 6: SEIZURE VS. CONTROL PSD, SEPARATELY FOR CORTEX AND HIPPOCAMPUS
+# ============================================================================
+def seizure_psds(chan_lfp, seizures, fs, freqs_ref, psd_window_sec):
+    out = []
+    for start_sec, end_sec in seizures:
+        if psd_window_sec is None:
+            i0 = int(round(start_sec * fs))
+            i1 = int(round(end_sec * fs))
+        else:
+            i0 = int(round(start_sec * fs))
+            i1 = int(round((start_sec + psd_window_sec) * fs))
+        i1 = min(i1, len(chan_lfp))
+        if i1 - i0 < fs:
+            continue
+        seg = clean_trace(chan_lfp[i0:i1], fs)
+        nperseg = min(len(seg), 2 * fs)
+        f, pxx = welch(seg, fs=fs, nperseg=nperseg)
+        if freqs_ref is None:
+            freqs_ref = f
+        out.append(np.interp(freqs_ref, f, pxx))
+    return np.array(out), freqs_ref
+
+def control_psds(chan_lfp, chosen_starts, fs, freqs_ref, control_window_sec):
+    out = []
+    for start_sec in chosen_starts:
+        i0 = int(round(start_sec * fs))
+        i1 = int(round((start_sec + control_window_sec) * fs))
+        i1 = min(i1, len(chan_lfp))
+        seg = clean_trace(chan_lfp[i0:i1], fs)
+        nperseg = min(len(seg), 2 * fs)
+        f, pxx = welch(seg, fs=fs, nperseg=nperseg)
+        out.append(np.interp(freqs_ref, f, pxx))
+    return np.array(out)
+
+def plot_seizure_vs_control(seiz_arr, ctrl_arr, freqs_ref, fmask, title, save_path):
+    seiz_mean = seiz_arr.mean(axis=0)
+    seiz_sem = seiz_arr.std(axis=0) / np.sqrt(seiz_arr.shape[0])
+    ctrl_mean = ctrl_arr.mean(axis=0)
+    ctrl_sem = ctrl_arr.std(axis=0) / np.sqrt(ctrl_arr.shape[0])
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot(freqs_ref[fmask], seiz_mean[fmask], color='red', linewidth=1.2, label='Seizure')
+    ax.fill_between(freqs_ref[fmask], (seiz_mean - seiz_sem)[fmask], (seiz_mean + seiz_sem)[fmask],
+                     color='red', alpha=0.15)
+    ax.plot(freqs_ref[fmask], ctrl_mean[fmask], color='k', linewidth=1.2, label='Non-ictal, still')
+    ax.fill_between(freqs_ref[fmask], (ctrl_mean - ctrl_sem)[fmask], (ctrl_mean + ctrl_sem)[fmask],
+                     color='k', alpha=0.15)
+    ax.set_xlabel('Frequency (Hz)')
+    ax.set_ylabel('Power (\u00b5V\u00b2/Hz)')
+    ax.set_title(f'{title} (n={seiz_arr.shape[0]} vs n={ctrl_arr.shape[0]})')
+    ax.legend(frameon=False)
+    fig.savefig(save_path, dpi=300, bbox_inches='tight', transparent=True)
+    print(f"Saved {title} to {save_path}")
+    plt.show()
+
+# cortical
+ctx_seiz_arr, _ = seizure_psds(ctx_lfp_full, seizures, fs, freqs_ref, psd_window_sec)
+ctx_ctrl_arr = control_psds(ctx_lfp_full, chosen_starts, fs, freqs_ref, control_window_sec)
+plot_seizure_vs_control(
+    ctx_seiz_arr, ctx_ctrl_arr, freqs_ref, fmask,
+    title=f'Cortical (ch {cortical_ch}) seizure vs. control PSD',
+    save_path='/media/ben3X/(E)HPC_Acute/Figures/E023_cortical_seizure_vs_control_psd.svg',
+)
+
+# hippocampal (reusing the seizures/control windows already computed above for consistency
+# with Panels 2-3, just re-run on the explicitly-named hippocampal_ch trace)
+hpc_seiz_arr, _ = seizure_psds(hpc_lfp_full, seizures, fs, freqs_ref, psd_window_sec)
+hpc_ctrl_arr = control_psds(hpc_lfp_full, chosen_starts, fs, freqs_ref, control_window_sec)
+plot_seizure_vs_control(
+    hpc_seiz_arr, hpc_ctrl_arr, freqs_ref, fmask,
+    title=f'Hippocampal (ch {hippocampal_ch}) seizure vs. control PSD',
+    save_path='/media/ben3X/(E)HPC_Acute/Figures/E023/cortical_seizure_example.svg',
+)

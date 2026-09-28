@@ -6,6 +6,10 @@ import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
 import pandas as pd
+import sys
+sys.path.append('/home/ben/Documents')
+from ripseiz.functions.npx_to_volts import npx_to_volts
+
 
 files = { 'E023': ['/media/ben3X/(E)HPC_Acute/Raw/E023/E023_real_g0/E023_real_g0_imec0/E023_real_g0_t0.imec0.ap.bin', [100,170]],
          'E075': ['/media/ben3X/(E)HPC_Acute/Raw/E075/E075_real_g0/E075_real_g0_imec0/E075_real_g0_t0.imec0.ap.bin', [130, 200]],
@@ -17,7 +21,7 @@ padding = 20
 fs = 30000
 window_sec = 1
 window = int(window_sec*fs)
-
+bits_to_uv = .62 /8192 /80 * 1e6
 
 def interp_line_noise(f, Pxx, line_freqs=(60, 120, 180, 220, 240, 300, 330, 360, 420, 440, 480), halfwidth=1.5):
     """Linearly interpolate across line-noise bins in a Welch PSD (axis=0 is freq)."""
@@ -60,34 +64,34 @@ for animal in animal_ids:
         pre = rel_sample - (3 * fs)
         ictal = rel_sample + (3 * fs)
         f, Pxx = signal.welch(filtered_lfp[pre:rel_sample,:], fs, nperseg=window, axis=0)
-        Pxx = interp_line_noise(f, Pxx)
+        Pxx = interp_line_noise(f, Pxx) * bits_to_uv**2
         preictal.append((f, Pxx))
         f2, Pxx2 = signal.welch(filtered_lfp[rel_sample:ictal,:], fs, nperseg=window, axis=0)
-        Pxx2 = interp_line_noise(f2, Pxx2)
+        Pxx2 = interp_line_noise(f2, Pxx2) * bits_to_uv**2
         postictal.append((f2, Pxx2))
 
 pre_pxx = np.stack([p.mean(axis=1) for f, p in preictal])   
 post_pxx = np.stack([p.mean(axis=1) for f, p in postictal])
 
-pre_log = 10 * np.log10(pre_pxx)
-post_log = 10 * np.log10(post_pxx)
 
-pre_mean = pre_log.mean(axis=0)
-pre_sem = pre_log.std(axis=0) / np.sqrt(pre_log.shape[0])
-post_mean = post_log.mean(axis=0)
-post_sem = post_log.std(axis=0) / np.sqrt(post_log.shape[0])
+pre_mean = pre_pxx.mean(axis=0)
+pre_sem = pre_pxx.std(axis=0) / np.sqrt(pre_pxx.shape[0])
+post_mean = post_pxx.mean(axis=0)
+post_sem = post_pxx.std(axis=0) / np.sqrt(post_pxx.shape[0])
 
 f = preictal[0][0]  
 mask = (f>=0.5) & (f <= 500)
 
 
 fig, ax = plt.subplots()
-ax.plot(f[mask], pre_mean[mask], label='preictal')
-ax.fill_between(f[mask], (pre_mean - pre_sem)[mask], (pre_mean + pre_sem)[mask], alpha=0.3)
-ax.plot(f[mask], post_mean[mask], label='Ictal')
-ax.fill_between(f[mask], (post_mean - post_sem)[mask], (post_mean + post_sem)[mask], alpha=0.3)
+ax.plot(f[mask], pre_mean[mask], label='preictal', color = 'black')
+ax.fill_between(f[mask], (pre_mean - pre_sem)[mask], (pre_mean + pre_sem)[mask], alpha=0.3, color = 'black')
+ax.plot(f[mask], post_mean[mask], label='Ictal', color = 'red')
+ax.fill_between(f[mask], (post_mean - post_sem)[mask], (post_mean + post_sem)[mask], alpha=0.3, color = 'red')
+ax.set_xscale('log')
+ax.set_yscale('log')
 ax.set_xlabel('Frequency (Hz)')
-ax.set_ylabel('Power (dB)')
+ax.set_ylabel(r'Power ($\mu V^2$/Hz)')
 ax.legend()
 plt.show()
 fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/peri_ictal_psd.svg')

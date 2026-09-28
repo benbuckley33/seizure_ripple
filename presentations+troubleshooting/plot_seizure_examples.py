@@ -23,8 +23,6 @@ def load_eeg(bin_path, n_channels, eeg_channel):
 for animal in animal_ids:
     seizure_file = np.load(f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/seizures.npy', allow_pickle=True).item()
     mask1 = np.isin(seizure_file['class'], [1])
-    mask2 = np.isin(seizure_file['class'], [2])
-
     class1_seizures = list(zip(seizure_file['start_sec'][mask1], seizure_file['end_sec'][mask1]))
     class2_seizures = list(zip(seizure_file['start_sec'][mask2], seizure_file['end_sec'][mask2]))
     seizure_classes = {'Class 1': class1_seizures, 'Class 2': class2_seizures}
