@@ -20,9 +20,7 @@ seizures = list(zip(seizure_data['start_sec'][class_mask], seizure_data['end_sec
 
 
 
-
 ripple_window = 2000  # samples
-
 def bandpass(lfp, lfreq, hfreq, filt_order, fs=fs):
     sos = butter(filt_order, [lfreq, hfreq], btype='bandpass', output='sos', fs=fs)
     return sosfiltfilt(sos, lfp, axis=0)
@@ -61,13 +59,6 @@ print(f'{len(seizure_ripple_idx)} of {len(ripple_times)} ripples occur during cl
 n_examples = 20
 indices = np.random.choice(seizure_ripple_idx, min(len(seizure_ripple_idx), n_examples), replace=False)
 #==================================================================
-
-
-
-
-
-
-
 figs = {}  # label -> fig, so we can save the chosen one(s) later
 
 for count, i in enumerate(indices, start=1):

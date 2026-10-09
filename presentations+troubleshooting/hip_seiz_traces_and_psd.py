@@ -7,9 +7,9 @@ import matplotlib.gridspec as gridspec
 # ============================================================================
 # EDIT THESE PATHS / PARAMETERS
 # ============================================================================
-npx_lfp = '/media/ben3X/(E)HPC_Acute/Processed/E023/E023_lfp.npy'
-seizure_times = '/media/ben3X/(E)HPC_Acute/Processed/E023/seizures.npy'
-hip_ch = 300
+npx_lfp = '/media/ben4X/(E)HPC_Acute/Processed/E023/E023_lfp.npy'
+seizure_times = '/media/ben4X/(E)HPC_Acute/Processed/E023/seizures.npy'
+hip_ch = 160
 pad_sec = 2         # seconds of context before/after each seizure for the trace grid
 fs = 1000
 
@@ -20,8 +20,8 @@ psd_fmin = 0.5        # bottom of PSD x-axis (Hz)
 psd_fmax = 20         # top of PSD x-axis (Hz) -- set 10 or 20 as you like
 psd_window_sec = None # None = use each seizure's own duration; or set a fixed window (s) around onset
 
-save_path_traces = '/media/ben3X/(E)HPC_Acute/Figures/E078_seizure_trace_grid.svg'
-save_path_psd = '/media/ben3X/(E)HPC_Acute/Figures/E078_seizure_avg_psd.svg'
+save_path_traces = '/media/ben4X/(E)HPC_Acute/Figures/E078_seizure_trace_grid.svg'
+save_path_psd = '/media/ben4X/(E)HPC_Acute/Figures/E078_seizure_avg_psd.svg'
 
 # ============================================================================
 # LOAD HIPPOCAMPAL LFP
@@ -91,7 +91,7 @@ for i in range(n_examples):
     ax.tick_params(labelsize=7)
 
 fig1.suptitle('Hippocampal traces \u2014 class 1 seizures (pick your favorites)', y=1.0)
-fig1.savefig(save_path_traces, dpi=300, bbox_inches='tight', transparent=True)
+#fig1.savefig(save_path_traces, dpi=300, bbox_inches='tight', transparent=True)
 print(f"Saved trace grid to {save_path_traces}")
 plt.show()
 
@@ -137,7 +137,7 @@ ax_psd.fill_between(freqs_ref[fmask], (psd_mean - psd_sem)[fmask], (psd_mean + p
 ax_psd.set_xlabel('Frequency (Hz)')
 ax_psd.set_ylabel('Power (\u00b5V\u00b2/Hz)')
 ax_psd.set_title(f'Average hippocampal PSD during seizures (n={psd_arr.shape[0]})')
-fig2.savefig(save_path_psd, dpi=300, bbox_inches='tight', transparent=True)
+#fig2.savefig(save_path_psd, dpi=300, bbox_inches='tight', transparent=True)
 print(f"Saved averaged PSD to {save_path_psd}")
 plt.show()
 
@@ -145,7 +145,7 @@ plt.show()
 # PANEL 3: NON-ICTAL, NON-MOVEMENT CONTROL PSD
 # ============================================================================
 animal = 'E023'
-movement_path = f'/media/ben3X/(E)HPC_Acute/Processed/{animal}/movement.npy'
+movement_path = f'/media/ben4X/(E)HPC_Acute/Processed/{animal}/movement.npy'
 movement_bin_width = 0.1   # seconds per bin
 speed_thresh = 1.0         # cm/s -- below this counts as "not moving"
 seizure_buffer_sec = 30    # exclude this many seconds before/after every seizure
@@ -218,8 +218,8 @@ ax_ctrl.set_xlabel('Frequency (Hz)')
 ax_ctrl.set_ylabel('Power (\u00b5V\u00b2/Hz)')
 ax_ctrl.set_title(f'Seizure vs. control PSD (n={psd_arr.shape[0]} vs n={control_arr.shape[0]})')
 ax_ctrl.legend(frameon=False)
-save_path_psd_ctrl = '/media/ben3X/(E)HPC_Acute/Figures/E075_seizure_vs_control_psd.svg'
-fig3.savefig(save_path_psd_ctrl, dpi=300, bbox_inches='tight', transparent=True)
+save_path_psd_ctrl = '/media/ben4X/(E)HPC_Acute/Figures/E075_seizure_vs_control_psd.svg'
+#fig3.savefig(save_path_psd_ctrl, dpi=300, bbox_inches='tight', transparent=True)
 print(f"Saved seizure-vs-control PSD to {save_path_psd_ctrl}")
 plt.show()
 
@@ -237,7 +237,7 @@ seizure_indices = [5, 6, 7]  # <-- pick your three favorite seizure indices from
 ctx_lfp_full = np.array(lfp[:, cortical_ch]) * bits_to_volts * 1e6
 hpc_lfp_full = np.array(lfp[:, hippocampal_ch]) * bits_to_volts * 1e6
 
-save_path_selected_traces = '/media/ben3X/(E)HPC_Acute/Figures/E078_selected_seizures_ctx_hpc.svg'
+save_path_selected_traces = '/media/ben4X/(E)HPC_Acute/Figures/E078_selected_seizures_ctx_hpc.svg'
 
 fig4 = plt.figure(figsize=(10, 3 * len(seizure_indices)))
 gs4 = gridspec.GridSpec(len(seizure_indices), 2, hspace=0.5, wspace=0.25)
@@ -267,7 +267,7 @@ for row, idx in enumerate(seizure_indices):
         ax.tick_params(labelsize=7)
 
 fig4.suptitle('Selected seizures \u2014 cortical vs. hippocampal traces', y=1.0)
-fig4.savefig(save_path_selected_traces, dpi=300, bbox_inches='tight', transparent=True)
+#fig4.savefig(save_path_selected_traces, dpi=300, bbox_inches='tight', transparent=True)
 print(f"Saved selected-seizure trace figure to {save_path_selected_traces}")
 plt.show()
 
@@ -323,7 +323,7 @@ def plot_seizure_vs_control(seiz_arr, ctrl_arr, freqs_ref, fmask, title, save_pa
     ax.set_ylabel('Power (\u00b5V\u00b2/Hz)')
     ax.set_title(f'{title} (n={seiz_arr.shape[0]} vs n={ctrl_arr.shape[0]})')
     ax.legend(frameon=False)
-    fig.savefig(save_path, dpi=300, bbox_inches='tight', transparent=True)
+    #fig.savefig(save_path, dpi=300, bbox_inches='tight', transparent=True)
     print(f"Saved {title} to {save_path}")
     plt.show()
 
@@ -333,7 +333,7 @@ ctx_ctrl_arr = control_psds(ctx_lfp_full, chosen_starts, fs, freqs_ref, control_
 plot_seizure_vs_control(
     ctx_seiz_arr, ctx_ctrl_arr, freqs_ref, fmask,
     title=f'Cortical (ch {cortical_ch}) seizure vs. control PSD',
-    save_path='/media/ben3X/(E)HPC_Acute/Figures/E023_cortical_seizure_vs_control_psd.svg',
+    save_path='/media/ben4X/(E)HPC_Acute/Figures/E023_cortical_seizure_vs_control_psd.svg',
 )
 
 # hippocampal (reusing the seizures/control windows already computed above for consistency
@@ -343,5 +343,5 @@ hpc_ctrl_arr = control_psds(hpc_lfp_full, chosen_starts, fs, freqs_ref, control_
 plot_seizure_vs_control(
     hpc_seiz_arr, hpc_ctrl_arr, freqs_ref, fmask,
     title=f'Hippocampal (ch {hippocampal_ch}) seizure vs. control PSD',
-    save_path='/media/ben3X/(E)HPC_Acute/Figures/E023/cortical_seizure_example.svg',
+    save_path='/media/ben4X/(E)HPC_Acute/Figures/E023/cortical_seizure_example.svg',
 )

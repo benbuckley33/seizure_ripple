@@ -1,10 +1,18 @@
 
 import sys
 sys.path.append('/home/ben/Documents')
-from sleizure.functions.convert_to_lfp import convert_to_lfp
+from ripseiz.functions.convert_to_lfp import convert_to_lfp
 
-filepath = '/media/ben3X/(E)HPC_Acute/Raw/E078/E078_g0/E078_g0_imec0/E078_g0_t0.imec0.ap.bin'
-final_filepath = '/media/ben3X/(E)HPC_Acute/Processed/E078/E078_lfp.npy'
+file_path_list = ['/media/ben4X/(F)GLUT1/Raw/658-1_g0/658-1_g0_imec0/658-1_g0_t0.imec0.ap.bin',
+                  '/media/ben4X/(F)GLUT1/Raw/650-5_g0/650-5_g0_imec0/650-5_g0_t0.imec0.ap.bin',
+                  '/media/ben4X/(F)GLUT1/Raw/657-5/mouse3_guzel_g0_imec0/mouse3_guzel_g0_t0.imec0.ap.bin']
+final_filepath_list = [ '/media/ben4X/(F)GLUT1/Processed/658-1',
+                       '/media/ben4X/(F)GLUT1/Processed/650-5',
+                       '/media/ben4X/(F)GLUT1/Processed/657-5'
+]
+files = zip(file_path_list, final_filepath_list)
 
-convert_to_lfp(filepath, final_filepath, n_channels = 384, apply_notch = False, apply_car = False)
+for s,e in files:
+    print(f'Converting {s}')
+    convert_to_lfp(s, e, n_channels = 384, apply_notch = False, apply_car = False)
 
