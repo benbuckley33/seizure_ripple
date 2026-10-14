@@ -28,8 +28,8 @@ if len(sys.argv) != 4:
 experiment = sys.argv[1]
 animal = sys.argv[2]
 run_name = sys.argv[3]
-raw_path = f'/media/ben3X/{experiment}/Raw/{animal}'
-base_path = f'/media/ben3X/{experiment}/Processed/{animal}/spike_sorting'
+raw_path = f'/media/ben4X/{experiment}/Raw/{animal}'
+base_path = f'/media/ben4X/{experiment}/Processed/{animal}/spike_sorting'
 preproc_path = f'{base_path}/preprocessing/{run_name}'
 catgt_path = f'{base_path}/catgt_output'
 

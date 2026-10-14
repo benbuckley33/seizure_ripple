@@ -34,7 +34,7 @@ experiment = sys.argv[1]
 animal = sys.argv[2]
 run_name = sys.argv[3]
 
-base_path = f'/media/ben3X/{experiment}/Processed/{animal}/spike_sorting'
+base_path = f'/media/ben4X/{experiment}/Processed/{animal}/spike_sorting'
 preproc_path = f'{base_path}/preprocessing/{run_name}'
 kilosort_path = f'{base_path}/kilosort_output/{run_name}'
 analyzer_path = f'{kilosort_path}/analyzer'
