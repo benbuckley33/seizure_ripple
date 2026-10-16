@@ -1,9 +1,11 @@
 import numpy as np
-from scipy.signal import resample
 import matplotlib.pyplot as plt
 from scipy.ndimage import uniform_filter1d
+import sys
+sys.path.append('/home/ben/Documents/ripseiz')
+from functions.obx_to_probe_time import obx_to_probe_time
 
-def get_movement(data, save_path, fs):
+def get_movement(data, save_path, fs, obx_edges, probe_edges):
 #===================================================================================
 #Variables
 #===================================================================================
@@ -33,12 +35,13 @@ def get_movement(data, save_path, fs):
     diff_bool = np.diff(edge_bool)
     rising_edge = np.where(diff_bool == 1)[0]
     rising_edge_secs = rising_edge / fs
+    rising_probe = obx_to_probe_time(rising_edge_secs, obx_edges, probe_edges)
 #===================================================================================
 #Convert to speed, smooth, and plot
 #===================================================================================
-    time_secs = len(movement) / fs
-    bins = np.arange(0, time_secs, 0.1)
-    counts, bin_edges = np.histogram(rising_edge_secs, bins)
+    t1 = obx_to_probe_time(len(movement) / fs, obx_edges, probe_edges)[0]
+    bins = np.arange(0, t1, bin_width_sec)
+    counts, bin_edges = np.histogram(rising_probe, bins)
     speed = counts * tick_distance * 10
     bin_centers = bin_edges[:-1] + bin_width_sec / 2
     smooth_win_sec = 5
@@ -53,6 +56,3 @@ def get_movement(data, save_path, fs):
     print(f'File saved to {save_path}')
 
 
-data = '/media/ben3X/(E)HPC_Acute/Raw/E078/E078_g0/E078_g0_t0.obx0.obx.bin'
-save_path = '/media/ben3X/(E)HPC_Acute/Processed/E078/movement.npy'
-get_movement(data, save_path, 30303)

@@ -88,6 +88,86 @@ def dask_stack_test(files):
           f"Array shape: {computed.shape}, nbytes: {computed.nbytes/1e9:.1f} GB",
           flush=True)
 
+def inspect_tiff_metadata(files):
+    import tifffile
+    import numpy as np
+
+    print("\n" + "=" * 60)
+    print("TIFF METADATA INSPECTION")
+    print("=" * 60)
+
+    indices = sorted(set([0, len(files) // 2, len(files) - 1]))
+
+    print(f"\nTotal Z-slices: {len(files)}")
+    print(f"First file: {os.path.basename(files[0])}")
+    print(f"Last file:  {os.path.basename(files[-1])}")
+
+    for i in indices:
+        f = files[i]
+
+        print(f"\n--- Slice {i}: {os.path.basename(f)} ---")
+
+        with tifffile.TiffFile(f) as tif:
+            page = tif.pages[0]
+
+            print(f"Image shape:       {page.shape}")
+            print(f"Data type:         {page.dtype}")
+            print(f"Bits per sample:   {page.bitspersample}")
+            print(f"Compression:       {page.compression}")
+
+            # Print common TIFF resolution tags
+            for tag_name in [
+                "XResolution",
+                "YResolution",
+                "ResolutionUnit",
+                "ImageDescription",
+                "Software",
+                "DateTime",
+            ]:
+                tag = page.tags.get(tag_name)
+
+                if tag is not None:
+                    value = tag.value
+                    if tag_name == "ImageDescription" and isinstance(value, str):
+                        value = value[:500]
+                    print(f"{tag_name:20s} {value}")
+
+            # Print any other potentially useful metadata tags
+            print("\nOther TIFF tags:")
+            for tag in page.tags.values():
+                if tag.name not in [
+                    "ImageWidth", "ImageLength",
+                    "BitsPerSample", "Compression",
+                    "PhotometricInterpretation",
+                    "ImageDescription", "StripOffsets",
+                    "RowsPerStrip", "StripByteCounts",
+                    "XResolution", "YResolution",
+                    "ResolutionUnit", "Software", "DateTime",
+                ]:
+                    print(f"  {tag.name}: {tag.value}")
+
+    # Check whether all slices have matching dimensions
+    shapes = []
+    for f in files:
+        with tifffile.TiffFile(f) as tif:
+            shapes.append(tif.pages[0].shape)
+
+    unique_shapes = set(shapes)
+
+    print("\n--- Stack consistency ---")
+    print(f"Unique slice shapes: {unique_shapes}")
+    print(f"All slices same shape: {len(unique_shapes) == 1}")
+
+    # Estimate memory footprint
+    with tifffile.TiffFile(files[0]) as tif:
+        page = tif.pages[0]
+        bytes_per_slice = int(np.prod(page.shape)) * page.dtype.itemsize
+
+    total_gb = bytes_per_slice * len(files) / 1e9
+
+    print(f"Estimated uncompressed stack size: {total_gb:.2f} GB")
+    print("=" * 60)
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         print(__doc__)
@@ -103,5 +183,6 @@ if __name__ == "__main__":
         print("No matching files found -- check the path/pattern.")
         sys.exit(1)
 
+    inspect_tiff_metadata(files)
     sequential_read_test(files)
     dask_stack_test(files)

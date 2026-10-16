@@ -22,7 +22,6 @@ DO_CAR          = False
 DO_CORRECTION   = True
 N_JOBS_SORT     = 1
 N_JOBS_METRICS  = 6
-CURATION_RULE   = 'isi_violations_ratio < 0.5 & snr > 2'
 # ========================================================================
 # Bash arguments and paths
 # ========================================================================
@@ -96,12 +95,8 @@ print(f"Mean probe drift (ptp):   {np.mean(list(drift_ptps.values())):.2f} um")
 # ========================================================================
 # 4. Apply QC metrics and export to phy
 # ========================================================================
-good_metrics    = quality_metrics.query(CURATION_RULE)
-curated_ids     = list(good_metrics.index)
-print(f"Units passing auto-curation ({CURATION_RULE}): {len(curated_ids)}")
-
-curated_analyzer = sorting_analyzer.select_units(curated_ids)
-export_to_phy(curated_analyzer, output_folder=phy_path)
+print(f"Total units from Kilosort: {len(sorting_analyzer.unit_ids)}")
+export_to_phy(sorting_analyzer, output_folder=phy_path)
 print(f"Exported to Phy: {phy_path}")
 print("Done! Open Phy with:")
 print(f"  phy template-gui {phy_path}/params.py")

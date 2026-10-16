@@ -44,7 +44,7 @@ catgt_cmd = (
     f"-dir='{raw_path}' "
     f"-run='{run_name}' "
     f"-g={GATE} -t={TRIGGER} "
-    f"-prb=0 -prb_fld -ap -gblcar "
+    f"-prb=0 -prb_fld -ap -ob -gblcar "
     f"-dest='{catgt_path}'"
 )
 print(f"CatGT command: {catgt_cmd}")
