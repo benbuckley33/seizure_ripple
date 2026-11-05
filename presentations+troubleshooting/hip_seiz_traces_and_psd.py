@@ -64,6 +64,10 @@ def clean_trace(seg, fs):
     seg = filtfilt(b, a, seg)
     return seg
 
+def bandpass(sig, low, high, fs, order=4):
+    sos = butter(order, [low, high], btype='band', output='sos', fs=fs)
+    return sosfiltfilt(sos, sig)
+
 # ============================================================================
 # PANEL 1: GRID OF HIPPOCAMPAL TRACES ONLY
 # ============================================================================
@@ -256,7 +260,7 @@ for row, idx in enumerate(seizure_indices):
         (hpc_lfp_full, f'Hippocampal (ch {hippocampal_ch})', 'tab:green'),
     ]):
         seg = clean_trace(chan_lfp[i0:i1], fs)
-        seg = lowpass(seg, cutoff=50, fs=fs) 
+        seg = bandpass(seg, 1, 50, fs) 
         ax = fig4.add_subplot(gs4[row, col])
         ax.plot(t, seg, color=color, linewidth=0.6)
         ax.axvspan(0, end_sec - start_sec, color='red', alpha=0.08)
@@ -267,7 +271,7 @@ for row, idx in enumerate(seizure_indices):
         ax.tick_params(labelsize=7)
 
 fig4.suptitle('Selected seizures \u2014 cortical vs. hippocampal traces', y=1.0)
-#fig4.savefig(save_path_selected_traces, dpi=300, bbox_inches='tight', transparent=True)
+fig4.savefig(save_path_selected_traces, dpi=300, bbox_inches='tight', transparent=True)
 print(f"Saved selected-seizure trace figure to {save_path_selected_traces}")
 plt.show()
 

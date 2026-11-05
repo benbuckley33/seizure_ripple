@@ -47,11 +47,11 @@ def get_csd(file, time, padding, channels, bad_channels, total_channels = 385, f
 
 #=============================================================================================
 #RUN
-#=============================================================================================
-file = '/media/ben3X/(E)HPC_Acute/Raw/E023/E023_real_g0/E023_real_g0_imec0/E023_real_g0_t0.imec0.ap.bin'
-get_csd(file,
-        time = 4797.5,
-        padding = 0.5,
-        channels = [40,200],
-        bad_channels = []
-        )
+# #=============================================================================================
+# file = '/media/ben4X/(E)HPC_Acute/Raw/E023/E023_real_g0/E023_real_g0_imec0/E023_real_g0_t0.imec0.ap.bin'
+# get_csd(file,
+#         time = 4797.5,
+#         padding = 0.5,
+#         channels = [40,200],
+#         bad_channels = []
+#         )

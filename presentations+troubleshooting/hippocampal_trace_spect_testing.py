@@ -9,9 +9,9 @@ import matplotlib.gridspec as gridspec
 # ============================================================================
 # EDIT THESE PATHS / PARAMETERS
 # ============================================================================
-npx_lfp = '/media/ben3X/(E)HPC_Acute/Processed/E075/E075_lfp.npy'            # Neuropixels LFP binary
-raw_cort = '/media/ben3X/(E)HPC_Acute/Raw/E075/E075_real_g0/E075_real_g0_t0.obx0.obx.bin' # cortical EEG binary
-seizure_times = '/media/ben3X/(E)HPC_Acute/Processed/E075/seizures.npy'
+npx_lfp = '/media/ben4X/(E)HPC_Acute/Processed/E075/E075_lfp.npy'            # Neuropixels LFP binary
+raw_cort = '/media/ben4X/(E)HPC_Acute/Raw/E075/E075_real_g0/E075_real_g0_t0.obx0.obx.bin' # cortical EEG binary
+seizure_times = '/media/ben4X/(E)HPC_Acute/Processed/E075/seizures.npy'
 hip_ch = 100          # hippocampal channel index into the 384-channel probe
 seiz_idx = 8        # which class-1 seizure to plot
 pad_sec = 10          # seconds of context before/after the seizure
@@ -153,12 +153,12 @@ cbar2.set_label('dB')
 ax_hpc_spec.set_xlabel('Time relative to seizure onset (s)')
 
 if save_path is not None:
-    fig.savefig(save_path, dpi=300, bbox_inches='tight')
+    #fig.savefig(save_path, dpi=300, bbox_inches='tight')
     print(f"Saved figure to {save_path}")
 
 plt.show()
 
-fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/hip_cort_seiz.svg', dpi = 300, transparent=True)
+#fig.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/hip_cort_seiz.svg', dpi = 300, transparent=True)
 
 
 
@@ -188,6 +188,6 @@ ax_speed.set_xlabel('Time relative to seizure onset (s)')
 ax_speed.set_title(f'E075 seizure #{seiz_idx} peri-ictal speed')
 ax_speed.set_ylim(0,5)
 plt.show()
-fig2.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/E075_seiz{seiz_idx}_movement.svg', dpi=300, transparent=True)
+#fig2.savefig(f'/media/ben3X/(E)HPC_Acute/Figures/E075_seiz{seiz_idx}_movement.svg', dpi=300, transparent=True)
 
 
