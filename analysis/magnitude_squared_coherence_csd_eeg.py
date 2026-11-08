@@ -2,21 +2,17 @@ import numpy as np
 import sys
 sys.path.append('/home/ben/Documents/ripseiz')
 from functions.get_csd import get_csd
-
-
+from scipy.signal.windows import hann
+import matplotlib.pyplot as plt
 
 
 seizure_file = np.load(f'/media/ben4X/(E)HPC_Acute/Processed/E023/seizures.npy', allow_pickle = True).item()
 mask= np.isin(seizure_file['class'],[1])
 seizures = list(zip(seizure_file['start_sec'][mask], seizure_file['end_sec'][mask]))
-
-
 file_path = '/media/ben4X/(E)HPC_Acute/Raw/E023/E023_real_g0/E023_real_g0_imec0/E023_real_g0_t0.imec0.ap.bin'
 
 csd_chs = [100,130,160]
 s1_ch = 300
-
-
 csd_traces = {ch: [] for ch in csd_chs}
 eeg_traces = []
 
@@ -28,74 +24,57 @@ for s,e in seizures:
         csd_traces[ch].append(csd_all[:, ch // 2])
     eeg_traces.append(avg_lfp[:, s1_ch // 2])
 
-from scipy.signal.windows import hann
-
-def pooled_coherence(x_list, y_list, fs=1000, nperseg=500, overlap=0.5,
-                     equal_weight=True):
-    """
-    x_list, y_list: lists of 1D arrays (one per seizure), same length within a seizure.
-    Pools windows across seizures at the spectrum level, then computes coherence.
-    Phase = angle(Sxy) with Sxy = X * conj(Y): positive means x leads y.
-    """
-    step = int(nperseg * (1 - overlap))
+def window_ffts(x_list, y_list, nperseg=500, overlap=0.5):
+    step = int(nperseg * (1 - overlap))      
     win = hann(nperseg)
-    freqs = np.fft.rfftfreq(nperseg, 1 / fs)
-
-    Sxy = np.zeros(len(freqs), dtype=complex)
-    Sxx = np.zeros(len(freqs))
-    Syy = np.zeros(len(freqs))
-    wsum = 0.0
-    n_windows = 0
-
-    for x, y in zip(x_list, y_list):
+    Xs, Ys, sid = [], [], []
+    for i, (x, y) in enumerate(zip(x_list, y_list)):
         n = min(len(x), len(y))
         x, y = np.asarray(x[:n], float), np.asarray(y[:n], float)
-        starts = list(range(0, n - nperseg + 1, step))
-        if not starts:
-            continue
-        w = 1.0 / len(starts) if equal_weight else 1.0   # each seizure counts equally
-        for s in starts:
-            xs = x[s:s + nperseg]; ys = y[s:s + nperseg]
-            xs = (xs - xs.mean()) * win
-            ys = (ys - ys.mean()) * win
-            X, Y = np.fft.rfft(xs), np.fft.rfft(ys)
-            Sxy += w * X * np.conj(Y)
-            Sxx += w * np.abs(X) ** 2
-            Syy += w * np.abs(Y) ** 2
-            wsum += w
-            n_windows += 1
+        for s in range(0, n - nperseg + 1, step):
+            xs = x[s:s+nperseg]; ys = y[s:s+nperseg]
+            Xs.append(np.fft.rfft((xs - xs.mean()) * win))
+            Ys.append(np.fft.rfft((ys - ys.mean()) * win))
+            sid.append(i)                    
+    Xs, Ys, sid = np.array(Xs), np.array(Ys), np.array(sid)
+    w = 1.0 / np.bincount(sid)[sid]
+    return Xs, Ys, sid, w        
 
-    Sxy /= wsum; Sxx /= wsum; Syy /= wsum
-    coh = np.abs(Sxy) ** 2 / (Sxx * Syy)
-    imag_coh = np.abs(np.imag(Sxy)) / np.sqrt(Sxx * Syy)
-    phase = np.angle(Sxy)
-    return freqs, coh, imag_coh, phase, n_windows
+def coh_from_ffts(X, Y, w):
+    wsum = w.sum()
+    Sxy = (w[:, None] * X * np.conj(Y)).sum(0) / wsum
+    Sxx = (w[:, None] * np.abs(X)**2).sum(0) / wsum
+    Syy = (w[:, None] * np.abs(Y)**2).sum(0) / wsum
+    return np.abs(Sxy)**2 / (Sxx * Syy), Sxy, Sxx, Syy
 
-import matplotlib.pyplot as plt
+def shuffle_null(X, Y, sid, w, n_perm=1000, seed=0):
+    rng = np.random.default_rng(seed)
+    null = np.zeros((n_perm, X.shape[1]))
+    others = {i: np.where(sid != i)[0] for i in np.unique(sid)}   
+    for p in range(n_perm):
+        perm = np.empty(len(sid), dtype=int)
+        for i, cand in others.items():
+            mine = sid == i
+            perm[mine] = rng.choice(cand, size=mine.sum())        
+        null[p] = coh_from_ffts(X, Y[perm], w)[0]
+    return null
 
-fs = 1000
-fmax = 100
-results = {}
-for ch in csd_chs:
-    results[ch] = pooled_coherence(csd_traces[ch], eeg_traces, fs=fs, nperseg=500)
 
-n_win = results[csd_chs[0]][4]
-# approximate 95% chance level for coherence with N independent windows
-chance = 1 - 0.05 ** (1 / (n_win - 1))
-print(f'{n_win} windows total, approx chance level = {chance:.2f}')
+freqs = np.fft.rfftfreq(500, 1/1000)
+Xs, Ys, sid, w = window_ffts(csd_traces[130], eeg_traces)
+coh, Sxy, Sxx, Syy = coh_from_ffts(Xs, Ys, w)
+null = shuffle_null(Xs, Ys, sid, w)
+thr_95 = np.percentile(null, 95, axis=0)               
+p_val = (1 + (null >= coh).sum(0)) / (1 + len(null))   
 
-fig, axes = plt.subplots(3, 1, figsize=(7, 9), sharex=True)
-for ch in csd_chs:
-    f, coh, icoh, phase, _ = results[ch]
-    k = f <= fmax
-    axes[0].plot(f[k], coh[k], label=f'CSD ch {ch}')
-    axes[1].plot(f[k], icoh[k], label=f'CSD ch {ch}')
-    ph = np.where(coh > chance, phase, np.nan)      # only show phase where coherent
-    axes[2].plot(f[k], ph[k], '.', label=f'CSD ch {ch}')
+fig, ax1 = plt.subplots(1, 1, figsize=(7, 4), sharex=True)
+ax1.plot(freqs, coh)
+ax1.axhline(freqs, thr_95, color = 'k', ls = '--', lw= 0.8)
+ax1.set_ylabel('Coherence')
+ax1.set_xlabel('Frequency (Hz)')
+ax1.set_xlim(0,100)
+ax1.set_ylim(0,1)
 
-axes[0].axhline(chance, color='k', ls='--', lw=0.8)
-axes[0].set_ylabel('Coherence'); axes[0].set_ylim(0, 1); axes[0].legend()
-axes[1].set_ylabel('Imaginary coherence'); axes[1].set_ylim(0, 1)
-axes[2].set_ylabel('Phase (rad), CSD rel. to EEG'); axes[2].set_ylim(-np.pi, np.pi)
-axes[2].set_xlabel('Frequency (Hz)')
-plt.tight_layout(); plt.show()
+plt.show()
+
+
