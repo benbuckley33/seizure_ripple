@@ -36,9 +36,7 @@ seizure_file = np.load(f'/media/ben4X/(G)Cholinergic_Tone/seizures.npy', allow_p
 mask = np.isin(seizure_file['class'], [1])
 seizure_start = seizure_file['start_sec'][mask]
 seizure_end = seizure_file['end_sec'][mask]
-#=================================================================================================
-#Movement logic
-#=================================================================================================
+n
 window_sec = 3
 window_samples = int(window_sec * 10) 
 averages = []
