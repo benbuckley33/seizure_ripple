@@ -53,6 +53,6 @@ def get_movement(data, save_path, fs):
     print(f'File saved to {save_path}')
 
 
-data = '/media/ben4X/(G)Cholinergic_Tone/G079_DAY2_g0/G079_DAY2_g0_t0.obx0.obx.bin'
-save_path = '/media/ben4X/(G)Cholinergic_Tone/G079_movement_day2.npy'
+data = '/media/ben4X/(E)HPC_Acute/Raw/E090/E090_g1/E090_g1_t0.obx0.obx.bin'
+save_path = '/media/ben4X/(E)HPC_Acute/Processed/E090/movement.npy'
 get_movement(data, save_path, 30303)

@@ -119,6 +119,6 @@ cax = fig.add_subplot(gs[2, 1])
 cb = fig.colorbar(im, cax=cax)
 cb.set_label('Power (dB)', fontsize=8)
 
-fig.savefig(save_path, dpi=300, bbox_inches='tight', transparent=True)
+fig.savefig(save_path, bbox_inches='tight', transparent=True)
 print(f"Figure path: {save_path} (uncomment savefig line to write)")
 plt.show()

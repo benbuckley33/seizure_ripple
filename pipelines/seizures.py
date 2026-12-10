@@ -7,9 +7,9 @@ from ripseiz.functions.obx_to_probe_time import load_clock_map, obx_to_probe_tim
 from scipy.signal import resample
 
 
-path = '/media/ben4X/(G)Cholinergic_Tone/G079_DAY2_g0/G079_DAY2_g0_t0.obx0.obx.bin'
-save_path = '/media/ben4X/(G)Cholinergic_Tone/seizures.npy'
-meta_path = '/media/ben4X/(G)Cholinergic_Tone/G079_DAY2_g0/G079_DAY2_g0_t0.obx0.obx.meta'
+path = '/media/ben4X/(E)HPC_Acute/Raw/E090/E090_g1/E090_g1_t0.obx0.obx.bin'
+save_path = '/media/ben4X/(E)HPC_Acute/Processed/E090/seizures_2.npy'
+meta_path = '/media/ben4X/(E)HPC_Acute/Raw/E090/E090_g1/E090_g1_t0.obx0.obx.meta'
 #catgt_dir = '/media/ben4X/(E)HPC_Acute/Processed/E078/spike_sorting/catgt_output/catgt_E078_g0' 
 n_channels = 13     
 eeg_channel = 4       

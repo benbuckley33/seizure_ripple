@@ -20,13 +20,19 @@ from scipy.stats import mannwhitneyu
 from sklearn.decomposition import PCA
 from sklearn.metrics import roc_auc_score
 from sklearn.svm import OneClassSVM
+import matplotlib as mpl
 
+mpl.rcParams.update({
+    "font.family": "Liberation Sans",
+    "font.size": 10,       # points; check legibility after placing in Word
+    "svg.fonttype": "none" # keep SVG labels as editable text
+})
 # ==========================================================================================
 # Config
 # ==========================================================================================
 ANIMAL_IDS = ['E023', 'E075', 'E078']
 FS = 1000
-BASE = '/media/ben3X/(E)HPC_Acute/Processed'
+BASE = '/media/ben4X/(E)HPC_Acute/Processed'
 OUT_DIR = 'svm_output'
 
 # FILL THESE IN.

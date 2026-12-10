@@ -245,3 +245,177 @@ ax.set_ylabel(f'{q}th percentile of fraction CA3 active (20 ms bins)')
 ax.set_title(f'n = {len(tail_before)} seizures, Wilcoxon p = {p:.3f}')
 plt.tight_layout()
 plt.show()
+
+
+####################
+#=================================================================================================
+# Revised plots: mean trace + SEM shading, labeled axes, shared y-limits, SVG export
+#=================================================================================================
+SAVE_DIR = '/media/ben4X/(E)HPC_Acute/Figures'          # change to wherever you want the SVGs saved
+YLIM = (15, 30)         # same y-limits for both graphs (from your ripple plot)
+TRACE_COLOR = 'tab:blue'
+
+# pct has shape (n_events, n_time_bins): % of CA3 units firing per bin, per event
+def mean_sem(arr):
+    m = arr.mean(axis=0)
+    sem = arr.std(axis=0, ddof=1) / np.sqrt(arr.shape[0])
+    return m, sem
+
+# Matplotlib: keep text editable in Illustrator/Inkscape and background transparent
+plt.rcParams['svg.fonttype'] = 'none'
+
+# ---------------------------- Ripple ----------------------------
+x_rip_s = x / 1000.0                     # ms -> s
+rip_m, rip_sem = mean_sem(pct)
+
+fig_r, ax_r = plt.subplots(figsize=(5, 3.5))
+ax_r.plot(x_rip_s, rip_m, color=TRACE_COLOR, lw=1.5)
+ax_r.fill_between(x_rip_s, rip_m - rip_sem, rip_m + rip_sem,
+                  color=TRACE_COLOR, alpha=0.3, linewidth=0)
+ax_r.axvline(0, color='k', linestyle='--', lw=1)
+ax_r.set_ylim(*YLIM)
+ax_r.set_xlim(x_rip_s[0], x_rip_s[-1])
+ax_r.set_xlabel('Time (s) relative to SW-Ripple peak')
+ax_r.set_ylabel('% of CA3 cells firing')
+ax_r.spines[['top', 'right']].set_visible(False)
+fig_r.tight_layout()
+fig_r.savefig(f'{SAVE_DIR}/ca3_ripple_psth.svg', format='svg',
+              dpi=300, transparent=True, bbox_inches='tight')
+plt.show()
+
+# ---------------------------- Seizure ----------------------------
+from scipy.ndimage import gaussian_filter1d
+
+SMOOTH_SIGMA_S = 0.3                              # Gaussian sigma in seconds; raise for more smoothing
+bin_s = seiz_bin_30k / spikes_fs                  # bin width in s (0.02)
+sigma_bins = SMOOTH_SIGMA_S / bin_s
+
+# smooth each seizure's trace along the time axis, then average across seizures
+seiz_pct_smooth = gaussian_filter1d(seiz_pct, sigma=sigma_bins, axis=1, mode='nearest')
+
+seiz_m, seiz_sem = mean_sem(seiz_pct_smooth)
+
+fig_s, ax_s = plt.subplots(figsize=(5, 3.5))
+ax_s.plot(x_seiz, seiz_m, color=TRACE_COLOR, lw=1.5)
+ax_s.fill_between(x_seiz, seiz_m - seiz_sem, seiz_m + seiz_sem,
+                  color=TRACE_COLOR, alpha=0.3, linewidth=0)
+ax_s.axvline(0, color='k', linestyle='--', lw=1)                       # seizure onset
+ax_s.axvline(mean_seiz_len, color='r', linestyle='--', lw=1,           # mean seizure offset
+             label=f'Mean offset ({mean_seiz_len:.1f} s)')
+ax_s.set_ylim(*YLIM)
+ax_s.set_xlim(x_seiz[0], x_seiz[-1])
+ax_s.set_xlabel('Time (s) relative to Seizure onset')
+ax_s.set_ylabel('% of CA3 cells firing')
+ax_s.legend(frameon=False, loc='upper right')
+ax_s.spines[['top', 'right']].set_visible(False)
+fig_s.tight_layout()
+fig_s.savefig(f'{SAVE_DIR}/ca3_seizure_psth.svg', format='svg',
+              dpi=300, transparent=True, bbox_inches='tight')
+plt.show()
+
+# ---------------------------- N per plot ----------------------------
+n_ripples = pct.shape[0]
+n_seizures = seiz_pct.shape[0]
+n_ca3_units = len(ca3_units)
+
+print(f'Ripples plotted:  n = {n_ripples}')
+print(f'Seizures plotted: n = {n_seizures}')
+print(f'CA3 units: n = {n_ca3_units}')
+
+
+
+
+#=================================================================================================
+# Distribution comparison figures (self-contained; paste at end of script)
+#=================================================================================================
+from numpy.lib.stride_tricks import sliding_window_view as swv
+from scipy.ndimage import gaussian_filter1d
+from scipy.interpolate import PchipInterpolator
+from scipy.stats import wilcoxon
+
+SAVE_DIR = '/media/ben4X/(E)HPC_Acute/Figures/'
+plt.rcParams['svg.fonttype'] = 'none'     # editable text
+
+# ---------- shared quantities ----------
+n_units_d = len(ca3_spikes)
+rip_frac_d = (rip_hist > 0).mean(axis=1)           # (n_ripples, n_bins) fraction of units active
+seiz_frac_d = (seiz_hist > 0).mean(axis=1)         # (n_seizures, n_bins)
+
+# =============================== FIGURE 1: smoothed distributions ===============================
+win = (x >= -200) & (x <= 0)
+peak_idx_d = np.where(win)[0][np.argmax(mean_pct[win])]
+rip_peak_frac = rip_frac_d[:, peak_idx_d]
+
+seiz_during = np.concatenate([
+    seiz_frac_d[i, (x_seiz > 0) & (x_seiz < (e - s))]
+    for i, (s, e) in enumerate(zip(seizure_start, seizure_end))
+])
+
+step_d = 1 / n_units_d
+edges_d = (np.arange(n_units_d + 2) - 0.5) * step_d
+centers_d = np.arange(n_units_d + 1) * step_d
+
+def smooth_dist(vals, sigma_bins=1.0, n_fine=500):
+    props = np.histogram(vals, bins=edges_d)[0] / len(vals)       # fraction of events per bin
+    props = gaussian_filter1d(props, sigma=sigma_bins, mode='nearest')
+    xf = np.linspace(centers_d[0], centers_d[-1], n_fine)
+    yf = np.clip(PchipInterpolator(centers_d, props)(xf), 0, None)  # monotone interp, no overshoot
+    return xf, yf
+
+xr, yr = smooth_dist(rip_peak_frac)
+xs, ys = smooth_dist(seiz_during)
+
+fig1, ax1 = plt.subplots(figsize=(5, 3.5))
+ax1.fill_between(xr, yr, color='tab:orange', alpha=0.5, linewidth=0, label='Ripple peak')
+ax1.plot(xr, yr, color='k', lw=1.5)
+ax1.fill_between(xs, ys, color='tab:blue', alpha=0.5, linewidth=0, label='Seizure bins')
+ax1.plot(xs, ys, color='k', lw=1.5)
+ax1.set_xlabel('Fraction of CA3 units active (20 ms bin)')
+ax1.set_ylabel('Fraction of events')
+ax1.set_xlim(0, centers_d[-1])
+ax1.set_ylim(bottom=0)
+ax1.legend(frameon=False)
+ax1.spines[['top', 'right']].set_visible(False)
+fig1.tight_layout()
+fig1.savefig(f'{SAVE_DIR}/ca3_fraction_distributions.svg', format='svg',
+             dpi=300, transparent=True, bbox_inches='tight')
+plt.show()
+
+# =============================== FIGURE 2: sustained-burst proportions ===============================
+thr_d = 0.2 - 1e-9          # >= 5 of 25 units (the 1e-9 guards against float rounding)
+RUN = 3                     # contiguous bins required
+WIN = 11                    # window length in bins (-100 to +100 ms)
+
+# ripples: one window per ripple, centered on the ripple
+rip_win_idx_d = np.where((x >= -100) & (x <= 100))[0]
+rip_hit_d = (swv(rip_frac_d[:, rip_win_idx_d], RUN, axis=1).min(axis=2) >= thr_d).any(axis=1)
+
+def window_hits_d(mask_fn):
+    out = []
+    for i, (s, e) in enumerate(zip(seizure_start, seizure_end)):
+        row = seiz_frac_d[i, mask_fn(s, e)]
+        run_start = swv(row, RUN).min(axis=1) >= thr_d              # True where a 3-bin run begins
+        out.append(swv(run_start, WIN - RUN + 1).any(axis=1).mean())  # fraction of windows that contain one
+    return np.array(out)
+
+during_d = window_hits_d(lambda s, e: (x_seiz > 0) & (x_seiz < e - s))
+before_d = window_hits_d(lambda s, e: x_seiz < 0)
+p_d = wilcoxon(during_d, before_d).pvalue
+
+fig2, ax2 = plt.subplots(figsize=(4, 5))
+for b, d in zip(before_d, during_d):
+    ax2.plot([0, 1], [b, d], color='gray', alpha=0.6, marker='o')
+ax2.plot([0, 1], [before_d.mean(), during_d.mean()], color='k', lw=3, marker='o')
+ax2.axhline(rip_hit_d.mean(), color='r', linestyle='--', label='Ripple windows')
+ax2.set_xticks([0, 1])
+ax2.set_xticklabels(['Before seizure', 'During seizure'])
+ax2.set_xlim(-0.3, 1.3)
+ax2.set_ylabel('Proportion of windows with sustained CA3 burst')
+ax2.set_title(f'Wilcoxon p = {p_d:.3f}')
+ax2.legend(frameon=False)
+ax2.spines[['top', 'right']].set_visible(False)
+fig2.tight_layout()
+fig2.savefig(f'{SAVE_DIR}/ca3_sustained_burst.svg', format='svg',
+             dpi=300, transparent=True, bbox_inches='tight')
+plt.show()
+

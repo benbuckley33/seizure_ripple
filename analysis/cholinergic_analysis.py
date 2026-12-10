@@ -36,7 +36,6 @@ seizure_file = np.load(f'/media/ben4X/(G)Cholinergic_Tone/seizures.npy', allow_p
 mask = np.isin(seizure_file['class'], [1])
 seizure_start = seizure_file['start_sec'][mask]
 seizure_end = seizure_file['end_sec'][mask]
-n
 window_sec = 3
 window_samples = int(window_sec * 10) 
 averages = []
@@ -101,8 +100,6 @@ seizure_ach = []
 low_ach = []
 high_ach = []
 
-
-
 for s,e in zip(seizure_start,seizure_end):
     avg_sig = np.mean(dff_bp[int(s * fs_ds):int(e * fs_ds)])
     seizure_ach.append(avg_sig)
@@ -128,16 +125,6 @@ combined = [low_plot, high_plot, seizure_ach]
 labels = ['Low movement', 'High movement', 'Seizure']
 jitter_rng = np.random.default_rng(1)
 
-fig, ax = plt.subplots()
-ax.boxplot(combined, labels=labels, showfliers=False)
-
-for i, d in enumerate(combined, start=1):
-    x = jitter_rng.normal(i, 0.06, size=len(d))
-    ax.scatter(x, d, s=15, alpha=0.7, zorder=3)
-
-ax.set_ylabel('Mean dF/F (%)')
-fig.savefig('/media/ben4X/(G)Cholinergic_Tone/G079.svg', transparent=True)
-plt.show()
 
 kruskal_result = (kruskal(low_plot, high_plot, seizure_ach))
 print(kruskal_result)
@@ -147,15 +134,50 @@ if kruskal_result.pvalue < 0.05:
 
 
 
+
+fig, ax = plt.subplots()
+ax.boxplot(combined, labels=labels, showfliers=False)
+
+for i, d in enumerate(combined, start=1):
+    x = jitter_rng.normal(i, 0.06, size=len(d))
+    ax.scatter(x, d, s=15, alpha=0.7, zorder=3)
+
+def stars(p):
+    return '***' if p < 0.001 else '**' if p < 0.01 else '*' if p < 0.05 else 'ns'
+
+ymax = max(np.max(d) for d in combined)
+yrange = ymax - min(np.min(d) for d in combined)
+h = 0.05 * yrange
+pairs = [(1, 2), (2, 3), (1, 3)]
+for k, (a, b) in enumerate(pairs):
+    y = ymax + h * (1 + 2.5 * k)
+    ax.plot([a, a, b, b], [y, y + h * 0.5, y + h * 0.5, y], color='k', lw=0.8)
+    ax.text((a + b) / 2, y + h * 0.5, stars(dunn.loc[a, b]),
+            ha='center', va='bottom')
+
+ax.set_title(f'Kruskal-Wallis p = {kruskal_result.pvalue:.3g}')
+ax.set_ylabel('Mean dF/F (%)')
+
+
+ax.set_ylabel('Mean dF/F (%)')
+fig.savefig('/media/ben4X/(G)Cholinergic_Tone/G079.svg', transparent=True)
+plt.show()
+
+
+
 # =============================================================================
 # Example seizure trace
 # =============================================================================
 eeg = load_eeg(bin_path, eeg_channel=4)
 eeg = eeg_to_volts(eeg)
+sos_eeg = butter(3, [1, 50], btype="band", fs=1000, output="sos")
+eeg_bp = sosfiltfilt(sos_eeg, eeg)         
 buffer_sec = 3
 eeg_fs = 1000
 dff_fs = 50
 movement_fs = 10
+from scipy.ndimage import gaussian_filter1d
+movement_smooth = gaussian_filter1d(movement.astype(float), sigma=2)   
 
 save_dir = '/media/ben4X/(G)Cholinergic_Tone/'
 for i, (s, e) in enumerate(zip(seizure_start, seizure_end)):
@@ -175,11 +197,12 @@ for i, (s, e) in enumerate(zip(seizure_start, seizure_end)):
     t_dff = np.arange(d0,d1) / dff_fs - s
     t_move = np.arange(m0,m1) / movement_fs - s
     fig, axes = plt.subplots(3,1, sharex= True)
-    axes[0].plot(t_eeg, eeg[e0:e1], lw=0.5)
+    axes[0].plot(t_eeg, eeg_bp[e0:e1], lw=0.5)
     axes[0].set_ylabel('EEG (V)')
     axes[1].plot(t_dff, dff_bp[d0:d1])
     axes[1].set_ylabel('dF/F (%)')
-    axes[2].plot(t_move, movement[m0:m1])
+    axes[2].plot(t_move, movement_smooth[m0:m1])
+    axes[2].set_ylim(0,5)
     axes[2].set_ylabel('Speed (cm/s)')
     axes[2].set_xlabel('Time from seizure onset (s)')
     for ax in axes:
