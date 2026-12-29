@@ -1,1 +1,1 @@
-# Seizure and Sharp-Wave Ripple Project
+This repository contains the code developed for my PhD research investigating hippocampal activity during absence seizures. It includes Python pipelines for neural signal processing, event detection, data analysis, and machine learning.
